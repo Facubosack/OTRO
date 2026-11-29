@@ -17,9 +17,11 @@ const App = {
   },
 
   ensureHelpButton() {
-    // Remove old info button or live badge if still present in cached DOM
+    // Remove old info button, provider header button or live badge if still present in cached DOM
     const oldInfoBtn = document.getElementById('header-info-btn');
     if (oldInfoBtn) oldInfoBtn.remove();
+    const oldProvBtn = document.getElementById('header-provider-profile-btn');
+    if (oldProvBtn) oldProvBtn.remove();
     const liveBadge = document.getElementById('cloud-sync-badge');
     if (liveBadge) liveBadge.remove();
 
@@ -427,7 +429,7 @@ const App = {
 
     if (isProvider) {
       if (headerPublishBtn) headerPublishBtn.style.display = 'none';
-      if (headerProviderProfileBtn) headerProviderProfileBtn.style.display = 'inline-flex';
+      if (headerProviderProfileBtn) headerProviderProfileBtn.style.display = 'none';
       if (mobilePublishBtn) mobilePublishBtn.style.display = 'none';
       if (myTasksPublishBtn) myTasksPublishBtn.style.display = 'none';
       if (tabBtnMyTasks) tabBtnMyTasks.style.display = '';
@@ -971,15 +973,15 @@ const App = {
 
           <div class="pro-card-actions">
             <button class="btn-secondary btn-view-pro-profile" onclick="App.openProProfileModal('${pro.id}')">
-              <span>👁️</span> Ver Perfil y Trabajos
+              <span>👁️</span> Ver Perfil
             </button>
             ${isMe ? `
               <button class="btn-primary btn-edit-pro-profile" onclick="Auth.openProfileModal()">
-                <span>✏️</span> Editar mi Perfil
+                <span>✏️</span> Editar
               </button>
             ` : `
               <button class="btn-chat-in-app" onclick="App.openProChat('${pro.id}')">
-                <span>💬</span> Chat OTRO
+                <span>💬</span> Chat
               </button>
               <button class="btn-contact-wa" onclick="App.openProWhatsApp('${pro.id}')" title="Contactar por WhatsApp">
                 <span>📲</span> WhatsApp

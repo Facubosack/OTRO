@@ -3465,21 +3465,29 @@ a {
 }
 
 .pro-card-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: auto;
   padding-top: 4px;
 }
 
-.pro-card-actions .btn-view-pro-profile {
-  grid-column: 1 / -1;
-  width: 100%;
+.pro-card-actions .btn-view-pro-profile,
+.pro-card-actions .btn-edit-pro-profile,
+.pro-card-actions .btn-chat-in-app,
+.pro-card-actions .btn-contact-wa {
+  flex: 1;
   justify-content: center;
-  padding: 11px 16px;
-  font-size: 0.88rem;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  height: 36px;
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+.pro-card-actions .btn-view-pro-profile {
   font-weight: 700;
-  border: 1.5px solid var(--border-medium);
+  border: 1px solid var(--border-medium);
   background: var(--bg-page);
   color: var(--brand-dark);
 }
@@ -3488,21 +3496,6 @@ a {
   border-color: var(--brand-primary);
   background: var(--bg-warm);
   color: var(--brand-primary);
-}
-
-.pro-card-actions .btn-edit-pro-profile {
-  grid-column: 1 / -1;
-  width: 100%;
-  justify-content: center;
-  padding: 11px 16px;
-  font-size: 0.88rem;
-}
-
-.pro-card-actions .btn-chat-in-app,
-.pro-card-actions .btn-contact-wa {
-  padding: 10px 14px;
-  font-size: 0.86rem;
-  min-height: 42px;
 }
 
 .task-meta-row {

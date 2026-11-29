@@ -17,9 +17,11 @@ const App = {
   },
 
   ensureHelpButton() {
-    // Remove old info button if still present in cached DOM
+    // Remove old info button or live badge if still present in cached DOM
     const oldInfoBtn = document.getElementById('header-info-btn');
     if (oldInfoBtn) oldInfoBtn.remove();
+    const liveBadge = document.getElementById('cloud-sync-badge');
+    if (liveBadge) liveBadge.remove();
 
     if (!document.getElementById('header-help-btn')) {
       const notifWrapper = document.querySelector('.header-notif-wrapper');
@@ -972,15 +974,15 @@ const App = {
               <span>👁️</span> Ver Perfil y Trabajos
             </button>
             ${isMe ? `
-              <button class="btn-primary" style="font-size: 0.78rem; padding: 8px 12px;" onclick="Auth.openProfileModal()">
-                <span>✏️</span> Editar
+              <button class="btn-primary btn-edit-pro-profile" onclick="Auth.openProfileModal()">
+                <span>✏️</span> Editar mi Perfil
               </button>
             ` : `
               <button class="btn-chat-in-app" onclick="App.openProChat('${pro.id}')">
-                <span>💬</span> Chat
+                <span>💬</span> Chat OTRO
               </button>
               <button class="btn-contact-wa" onclick="App.openProWhatsApp('${pro.id}')" title="Contactar por WhatsApp">
-                <span>📲</span> WA
+                <span>📲</span> WhatsApp
               </button>
             `}
           </div>

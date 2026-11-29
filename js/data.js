@@ -30,6 +30,8 @@ const INITIAL_DATA = {
       avatarColor: '#EA580C',
       avatarInitials: 'MB',
       bio: 'Más de 12 años solucionando pérdidas de agua, destapaciones, cambio de griferías, termotanques y calefones. Trabajo limpio y con garantía escrita.',
+      whatIDo: 'Reparación de pérdidas de agua y gas, cambio de griferías, instalación de termotanques y calefones, destapación de cañerías, cambio de flexibles y llaves de paso.',
+      whatIDontDo: 'No hago obras de albañilería gruesa ni colocación de cerámicos, no reparo lavarropas ni lavavajillas.',
       skills: ['Pérdidas de agua', 'Termotanques', 'Griferías', 'Gasista Matriculado'],
       completedWorks: [
         {
@@ -90,6 +92,8 @@ const INITIAL_DATA = {
       avatarColor: '#0284C7',
       avatarInitials: 'HQ',
       bio: 'Especialista en cortocircuitos, cambio de térmicas y disyuntores, colocación de artefactos de iluminación LED, ventiladores de techo y tomas nuevos.',
+      whatIDo: 'Búsqueda y arreglo de cortocircuitos, armado de tableros con térmicas y disyuntor, instalación de ventiladores de techo, apliques LED, tomacorrientes y cableado.',
+      whatIDontDo: 'No reparo electrodomésticos (heladeras, microondas, TV) ni instalo equipos de aire acondicionado.',
       skills: ['Cortocircuitos', 'Térmicas y Disyuntores', 'Luminarias LED', 'Ventiladores de techo'],
       completedWorks: [
         {
@@ -143,6 +147,8 @@ const INITIAL_DATA = {
       avatarColor: '#D97706',
       avatarInitials: 'LV',
       bio: 'Armado de muebles en caja (placares, escritorios, alacenas), colgado de TV con soporte, cortinas roller, cuadros pesados, estantes flotantes y regulación de puertas.',
+      whatIDo: 'Armado de todo tipo de muebles en caja, colocación de soportes de TV con nivel láser, cortinas roller y barrales, estantes flotantes, espejos y cambio de bisagras.',
+      whatIDontDo: 'No fabrico muebles de cocina a medida desde cero ni hago lustrado o tapicería.',
       skills: ['Armado de placares', 'Soportes de TV', 'Cortinas y cuadros', 'Bisagras y puertas'],
       completedWorks: [
         {
@@ -196,6 +202,8 @@ const INITIAL_DATA = {
       avatarColor: '#16A34A',
       avatarInitials: 'GM',
       bio: 'Pintura interior y exterior, enduido, arreglo de grietas y manchas de humedad en techos de baño y paredes, impermeabilización de terrazas y barnizado.',
+      whatIDo: 'Pintura de departamentos y casas, reparación de cielorrasos de baño con humedad, aplicación de enduido, fijador, látex lavable, sintético en puertas y membranas líquidas.',
+      whatIDontDo: 'No hago trabajos en silleta de altura exterior ni plomería interna de caños rotos.',
       skills: ['Pintura de ambientes', 'Humedad y enduido', 'Impermeabilización', 'Cielorrasos'],
       completedWorks: [
         {
@@ -243,6 +251,8 @@ const INITIAL_DATA = {
       avatarColor: '#0369A1',
       avatarInitials: 'RV',
       bio: 'Instalación, desinstalación, carga de gas y limpieza profunda de aires acondicionados split. Solución de goteos hacia adentro y mantenimiento preventivo.',
+      whatIDo: 'Instalación y mudanza de equipos Split con bomba de vacío, carga de gas refrigerante, destapación de desagote por goteo interno, limpieza de filtros y cambio de capacitores.',
+      whatIDontDo: 'No reparo heladeras comerciales ni sistemas centrales de conductos industriales.',
       skills: ['Instalación Split', 'Carga de gas', 'Limpieza de filtros', 'Reparación de goteo'],
       completedWorks: [
         {

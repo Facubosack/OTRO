@@ -408,6 +408,7 @@ const App = {
     const isProvider = role === 'provider';
 
     const headerPublishBtn = document.getElementById('header-publish-btn');
+    const headerProviderProfileBtn = document.getElementById('header-provider-profile-btn');
     const mobilePublishBtn = document.getElementById('mobile-publish-btn');
     const myTasksPublishBtn = document.getElementById('my-tasks-publish-btn');
     const searchInput = document.getElementById('search-input');
@@ -424,6 +425,7 @@ const App = {
 
     if (isProvider) {
       if (headerPublishBtn) headerPublishBtn.style.display = 'none';
+      if (headerProviderProfileBtn) headerProviderProfileBtn.style.display = 'inline-flex';
       if (mobilePublishBtn) mobilePublishBtn.style.display = 'none';
       if (myTasksPublishBtn) myTasksPublishBtn.style.display = 'none';
       if (tabBtnMyTasks) tabBtnMyTasks.style.display = '';
@@ -441,6 +443,7 @@ const App = {
     } else {
       // Client Mode: main tab ('feed') IS their own orders ("Mis Pedidos")
       if (headerPublishBtn) headerPublishBtn.style.display = '';
+      if (headerProviderProfileBtn) headerProviderProfileBtn.style.display = 'none';
       if (mobilePublishBtn) mobilePublishBtn.style.display = '';
       if (myTasksPublishBtn) myTasksPublishBtn.style.display = '';
       if (tabBtnMyTasks) tabBtnMyTasks.style.display = 'none';
@@ -886,10 +889,26 @@ const App = {
       return;
     }
 
+    const currentUser = (typeof Auth !== 'undefined' && Auth.currentUser) ? Auth.currentUser : null;
+
     container.innerHTML = pros.map(pro => {
       const skillsHtml = (pro.skills || []).map(s => `<span class="skill-chip">${this.escapeHTML(s)}</span>`).join('');
       const latestWork = (pro.completedWorks && pro.completedWorks.length > 0) ? pro.completedWorks[0] : null;
       const latestReview = (pro.reviews && pro.reviews.length > 0) ? pro.reviews[0] : null;
+      const photos = Array.isArray(pro.portfolioPhotos) ? pro.portfolioPhotos : [];
+      const isMe = !!(currentUser && String(pro.id) === String(currentUser.uid));
+
+      const cardPhotosHtml = photos.length > 0
+        ? `
+          <div class="pro-card-photos-strip" onclick="App.openProProfileModal('${pro.id}')">
+            ${photos.slice(0, 3).map((p, idx) => {
+              const src = typeof p === 'string' ? p : p.url;
+              return `<img src="${src}" alt="Trabajo ${idx + 1}" class="pro-card-mini-photo">`;
+            }).join('')}
+            ${photos.length > 3 ? `<span class="pro-card-more-photos">+${photos.length - 3} fotos</span>` : ''}
+          </div>
+        `
+        : '';
 
       return `
         <div class="pro-card" data-pro-id="${pro.id}">
@@ -899,7 +918,7 @@ const App = {
             </div>
             <div class="pro-info">
               <div class="pro-name-row">
-                <span class="pro-name">${this.escapeHTML(pro.name)}</span>
+                <span class="pro-name">${this.escapeHTML(pro.name)} ${isMe ? '<small style="color:var(--brand-primary); font-weight:700;">(Tu Perfil)</small>' : ''}</span>
                 <span class="verified-badge-icon" title="Verificado en OTRO">✓</span>
               </div>
               <div class="pro-title-line">${this.escapeHTML(pro.title)}</div>
@@ -928,6 +947,8 @@ const App = {
             ${skillsHtml}
           </div>
 
+          ${cardPhotosHtml}
+
           ${latestWork ? `
             <div class="pro-card-work-preview" onclick="App.openProProfileModal('${pro.id}')">
               <span class="work-preview-label">🛠️ Trabajo reciente:</span>
@@ -950,12 +971,18 @@ const App = {
             <button class="btn-secondary btn-view-pro-profile" onclick="App.openProProfileModal('${pro.id}')">
               <span>👁️</span> Ver Perfil y Trabajos
             </button>
-            <button class="btn-chat-in-app" onclick="App.openProChat('${pro.id}')">
-              <span>💬</span> Chat
-            </button>
-            <button class="btn-contact-wa" onclick="App.openProWhatsApp('${pro.id}')" title="Contactar por WhatsApp">
-              <span>📲</span> WA
-            </button>
+            ${isMe ? `
+              <button class="btn-primary" style="font-size: 0.78rem; padding: 8px 12px;" onclick="Auth.openProfileModal()">
+                <span>✏️</span> Editar
+              </button>
+            ` : `
+              <button class="btn-chat-in-app" onclick="App.openProChat('${pro.id}')">
+                <span>💬</span> Chat
+              </button>
+              <button class="btn-contact-wa" onclick="App.openProWhatsApp('${pro.id}')" title="Contactar por WhatsApp">
+                <span>📲</span> WA
+              </button>
+            `}
           </div>
         </div>
       `;
@@ -971,23 +998,82 @@ const App = {
     const bodyEl = document.getElementById('pro-profile-modal-body');
     if (!modal || !bodyEl) return;
 
+    const currentUser = (typeof Auth !== 'undefined' && Auth.currentUser) ? Auth.currentUser : null;
+    const isMe = !!(currentUser && String(pro.id) === String(currentUser.uid));
+
     if (titleEl) titleEl.textContent = `Perfil de ${pro.name}`;
 
     const skillsHtml = (pro.skills || []).map(s => `<span class="skill-chip">${this.escapeHTML(s)}</span>`).join('');
     const works = pro.completedWorks || [];
     const reviews = pro.reviews || [];
+    const photos = Array.isArray(pro.portfolioPhotos) ? pro.portfolioPhotos : [];
+
+    // Also collect any photos attached to individual completedWorks
+    const allPhotos = [...photos];
+    works.forEach(w => {
+      if (w.photo && !allPhotos.some(p => (typeof p === 'string' ? p : p.url) === w.photo)) {
+        allPhotos.push({ url: w.photo, caption: w.title });
+      }
+    });
+
+    const doAndDontHtml = (pro.whatIDo || pro.whatIDontDo)
+      ? `
+        <div class="pro-do-dont-grid">
+          ${pro.whatIDo ? `
+            <div class="pro-do-box">
+              <div class="pro-do-title">✅ Qué trabajos HAGO</div>
+              <p>${this.escapeHTML(pro.whatIDo)}</p>
+            </div>
+          ` : ''}
+          ${pro.whatIDontDo ? `
+            <div class="pro-dont-box">
+              <div class="pro-dont-title">🚫 Qué trabajos NO HAGO</div>
+              <p>${this.escapeHTML(pro.whatIDontDo)}</p>
+            </div>
+          ` : ''}
+        </div>
+      `
+      : '';
+
+    const galleryHtml = allPhotos.length > 0
+      ? `
+        <div class="pro-modal-section">
+          <h4 class="pro-modal-section-title">
+            <span>📸</span> Fotos de trabajos realizados (${allPhotos.length})
+          </h4>
+          <div class="pro-modal-photos-grid">
+            ${allPhotos.map((p, idx) => {
+              const src = typeof p === 'string' ? p : p.url;
+              const cap = (typeof p === 'object' && p.caption) ? p.caption : `Trabajo de ${pro.name}`;
+              return `
+                <div class="pro-modal-photo-card" onclick="App.openPhotoLightbox('${src}', '${this.escapeHTML(cap)}')">
+                  <img src="${src}" alt="${this.escapeHTML(cap)}">
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `
+      : '';
 
     const worksHtml = works.length > 0
       ? works.map(w => `
           <div class="pro-work-item">
-            <div class="pro-work-item-top">
-              <strong>✅ ${this.escapeHTML(w.title)}</strong>
-              <span class="pro-work-meta">📍 ${this.escapeHTML(w.zone)} · ${this.escapeHTML(w.date || 'Finalizado')}</span>
+            <div style="display: flex; gap: 12px; align-items: flex-start;">
+              ${w.photo ? `
+                <img src="${w.photo}" alt="${this.escapeHTML(w.title)}" class="pro-work-item-photo" onclick="App.openPhotoLightbox('${w.photo}', '${this.escapeHTML(w.title)}')">
+              ` : ''}
+              <div style="flex: 1;">
+                <div class="pro-work-item-top">
+                  <strong>✅ ${this.escapeHTML(w.title)}</strong>
+                  <span class="pro-work-meta">📍 ${this.escapeHTML(w.zone)} · ${this.escapeHTML(w.date || 'Finalizado')}</span>
+                </div>
+                <p>${this.escapeHTML(w.detail)}</p>
+              </div>
             </div>
-            <p>${this.escapeHTML(w.detail)}</p>
           </div>
         `).join('')
-      : `<p style="font-size: 0.85rem; color: var(--text-muted); padding: 10px 0;">Este especialista aún no cargó fotos o detalle de trabajos anteriores.</p>`;
+      : `<p style="font-size: 0.85rem; color: var(--text-muted); padding: 10px 0;">Este especialista aún no cargó el detalle de sus trabajos anteriores.</p>`;
 
     const reviewsHtml = reviews.length > 0
       ? reviews.map(r => `
@@ -1037,25 +1123,33 @@ const App = {
         </div>
       </div>
 
-      <p style="font-size: 0.9rem; color: var(--text-body); line-height: 1.55; margin-bottom: 12px;">
-        ${this.escapeHTML(pro.bio)}
-      </p>
+      <!-- SOBRE MÍ -->
+      <div class="pro-about-box">
+        <div class="pro-about-label">📝 Sobre ${this.escapeHTML(pro.name.split(' ')[0])}</div>
+        <p>${this.escapeHTML(pro.bio)}</p>
+      </div>
 
-      <div class="pro-skills-chips" style="margin-bottom: 18px;">
+      <div class="pro-skills-chips" style="margin-bottom: 14px;">
         ${skillsHtml}
       </div>
 
-      <!-- SECCIÓN 1: TRABAJOS YA REALIZADOS -->
+      <!-- QUÉ HACE Y QUÉ NO HACE -->
+      ${doAndDontHtml}
+
+      <!-- GALERÍA DE FOTOS DE TRABAJOS -->
+      ${galleryHtml}
+
+      <!-- TRABAJOS YA REALIZADOS -->
       <div class="pro-modal-section">
         <h4 class="pro-modal-section-title">
-          <span>🛠️</span> Trabajos realizados recientemente (${works.length})
+          <span>🛠️</span> Historial de trabajos realizados (${works.length})
         </h4>
         <div class="pro-works-list">
           ${worksHtml}
         </div>
       </div>
 
-      <!-- SECCIÓN 2: COMENTARIOS Y RECOMENDACIONES DE VECINOS -->
+      <!-- COMENTARIOS Y RECOMENDACIONES DE VECINOS -->
       <div class="pro-modal-section">
         <h4 class="pro-modal-section-title">
           <span>⭐</span> Comentarios de vecinos (${reviews.length})
@@ -1064,36 +1158,54 @@ const App = {
           ${reviewsHtml}
         </div>
 
-        <!-- Formulario para agregar una recomendación real -->
-        <form class="pro-add-review-form" onsubmit="App.handleAddProReview(event, '${pro.id}')">
-          <div style="font-size: 0.82rem; font-weight: 700; color: var(--brand-dark); margin-bottom: 6px;">
-            ✍️ ¿Ya trabajaste con ${this.escapeHTML(pro.name.split(' ')[0])}? Dejale tu comentario:
-          </div>
-          <div style="display: flex; gap: 8px; margin-bottom: 8px;">
-            <select id="new-review-rating" class="form-select" style="width: 140px; padding: 7px 10px; font-size: 0.82rem;">
-              <option value="5" selected>★★★★★ (5)</option>
-              <option value="4">★★★★☆ (4)</option>
-              <option value="3">★★★☆☆ (3)</option>
-            </select>
-            <input type="text" id="new-review-comment" class="form-input" placeholder="Contá qué trabajo hizo y cómo resultó..." required style="flex: 1; padding: 7px 12px; font-size: 0.84rem;">
-            <button type="submit" class="btn-primary" style="padding: 7px 14px; font-size: 0.8rem;">Publicar</button>
-          </div>
-        </form>
+        ${!isMe ? `
+          <!-- Formulario para agregar una recomendación real -->
+          <form class="pro-add-review-form" onsubmit="App.handleAddProReview(event, '${pro.id}')">
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--brand-dark); margin-bottom: 6px;">
+              ✍️ ¿Ya trabajaste con ${this.escapeHTML(pro.name.split(' ')[0])}? Dejale tu comentario:
+            </div>
+            <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+              <select id="new-review-rating" class="form-select" style="width: 140px; padding: 7px 10px; font-size: 0.82rem;">
+                <option value="5" selected>★★★★★ (5)</option>
+                <option value="4">★★★★☆ (4)</option>
+                <option value="3">★★★☆☆ (3)</option>
+              </select>
+              <input type="text" id="new-review-comment" class="form-input" placeholder="Contá qué trabajo hizo y cómo resultó..." required style="flex: 1; padding: 7px 12px; font-size: 0.84rem;">
+              <button type="submit" class="btn-primary" style="padding: 7px 14px; font-size: 0.8rem;">Publicar</button>
+            </div>
+          </form>
+        ` : ''}
       </div>
 
-      <!-- ACCIONES DE CONTACTO DIRECTO -->
+      <!-- ACCIONES DE CONTACTO O EDICIÓN -->
       <div class="pro-modal-footer-actions">
-        <button class="btn-chat-in-app" style="flex: 1; justify-content: center; padding: 11px 16px; font-size: 0.92rem;" onclick="App.closeModal(document.getElementById('pro-profile-modal')); App.openProChat('${pro.id}')">
-          <span>💬</span> Chatear con ${this.escapeHTML(pro.name.split(' ')[0])}
-        </button>
-        <button class="btn-contact-wa" style="flex: 1; justify-content: center; padding: 11px 16px; font-size: 0.92rem;" onclick="App.openProWhatsApp('${pro.id}')">
-          <span>📲</span> Contactar por WhatsApp
-        </button>
+        ${isMe ? `
+          <button class="btn-primary" style="flex: 1; justify-content: center; padding: 11px 16px; font-size: 0.92rem;" onclick="App.closeModal(document.getElementById('pro-profile-modal')); Auth.openProfileModal()">
+            <span>✏️</span> Editar mi Perfil, Trabajos y Fotos
+          </button>
+        ` : `
+          <button class="btn-chat-in-app" style="flex: 1; justify-content: center; padding: 11px 16px; font-size: 0.92rem;" onclick="App.closeModal(document.getElementById('pro-profile-modal')); App.openProChat('${pro.id}')">
+            <span>💬</span> Chatear con ${this.escapeHTML(pro.name.split(' ')[0])}
+          </button>
+          <button class="btn-contact-wa" style="flex: 1; justify-content: center; padding: 11px 16px; font-size: 0.92rem;" onclick="App.openProWhatsApp('${pro.id}')">
+            <span>📲</span> Contactar por WhatsApp
+          </button>
+        `}
       </div>
     `;
 
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
+  },
+
+  openPhotoLightbox(url, caption = '') {
+    const modal = document.getElementById('photo-lightbox-modal');
+    const img = document.getElementById('lightbox-img');
+    const cap = document.getElementById('lightbox-caption');
+    if (!modal || !img) return;
+    img.src = url;
+    if (cap) cap.textContent = caption || '';
+    modal.classList.add('active');
   },
 
   async handleAddProReview(e, proId) {

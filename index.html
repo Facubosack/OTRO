@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="./css/style.css?v=3.4">
+  <link rel="stylesheet" href="./css/style.css?v=3.6">
 </head>
 <body>
 
@@ -56,6 +56,12 @@
           <button id="header-publish-btn" class="btn-primary" data-open-publish>
             <span>➕</span>
             <span>Publicar Tarea</span>
+          </button>
+
+          <!-- Provider Profile / Portfolio Button (Provider Mode) -->
+          <button id="header-provider-profile-btn" class="btn-primary" onclick="Auth.openProfileModal()" style="display: none;">
+            <span>🧰</span>
+            <span>Mi Perfil y Trabajos</span>
           </button>
 
           <!-- Help / Instructivo Button (?) -->
@@ -627,7 +633,7 @@
 
         <!-- Extra fields for Providers (Soy Prestador) -->
         <div id="provider-extra-fields" class="provider-extra-box" style="display: none;">
-          <h4 class="provider-box-title">🧰 Datos de Prestador</h4>
+          <h4 class="provider-box-title">🧰 Mi Perfil de Prestador ("Otro")</h4>
 
           <div class="form-group">
             <label class="form-label">Oficios y servicios que realizás:</label>
@@ -647,12 +653,65 @@
 
           <div class="form-group">
             <label class="form-label" for="profile-rate-input">Tarifa orientativa por visita u hora</label>
-            <input type="text" id="profile-rate-input" class="form-input" placeholder="Ej: Desde $15.000 / visita o presupuesto">
+            <input type="text" id="profile-rate-input" class="form-input" placeholder="Ej: Desde $18.000 / visita o presupuesto sin cargo">
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="profile-bio-input">Breve presentación u oficio</label>
-            <textarea id="profile-bio-input" class="form-textarea" placeholder="Contá tu experiencia, qué herramientas manejás o qué trabajos hacés..."></textarea>
+            <label class="form-label" for="profile-bio-input">📝 Sobre mí (Presentación y experiencia)</label>
+            <textarea id="profile-bio-input" class="form-textarea" placeholder="Contá quién sos, hace cuánto trabajás en el oficio, si contás con herramientas propias y garantía..."></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label" for="profile-what-i-do-input" style="color: var(--color-success);">✅ ¿Qué trabajos SÍ hacés?</label>
+              <textarea id="profile-what-i-do-input" class="form-textarea" style="min-height: 78px;" placeholder="Ej: Pérdidas de agua, cambio de griferías, instalación de termotanques, destapaciones..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="profile-what-i-dont-do-input" style="color: var(--color-danger);">🚫 ¿Qué trabajos NO hacés?</label>
+              <textarea id="profile-what-i-dont-do-input" class="form-textarea" style="min-height: 78px;" placeholder="Ej: No hago albañilería pesada, no reparo heladeras ni lavarropas, no trabajo en altura exterior..."></textarea>
+            </div>
+          </div>
+
+          <!-- Galería de Fotos de Trabajos -->
+          <div class="form-group provider-portfolio-group">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+              <div>
+                <label class="form-label" style="margin-bottom: 0;">📸 Fotos de mis trabajos</label>
+                <span style="display: block; font-size: 0.74rem; color: var(--text-muted);">Subí fotos de arreglos o instalaciones que hayas hecho para dar confianza</span>
+              </div>
+              <label for="profile-photos-input" class="btn-secondary" style="cursor: pointer; font-size: 0.78rem; padding: 6px 12px;">
+                <span>📷</span> Subir fotos
+              </label>
+              <input type="file" id="profile-photos-input" accept="image/*" multiple style="display: none;">
+            </div>
+            <div id="profile-photos-preview-grid" class="profile-photos-grid">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Historial de Trabajos Realizados -->
+          <div class="form-group provider-works-group">
+            <label class="form-label">🛠️ Trabajos realizados para mostrar en tu perfil</label>
+            <div class="add-work-inline-card">
+              <div class="form-row-2">
+                <input type="text" id="new-work-title-input" class="form-input" placeholder="Título (Ej: Cambio de termotanque 80L)" style="font-size: 0.84rem; padding: 8px 10px;">
+                <input type="text" id="new-work-zone-input" class="form-input" placeholder="Barrio (Ej: Palermo)" style="font-size: 0.84rem; padding: 8px 10px;">
+              </div>
+              <input type="text" id="new-work-detail-input" class="form-input" placeholder="Breve descripción de lo que hiciste..." style="font-size: 0.84rem; padding: 8px 10px; margin-top: 8px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
+                <label for="new-work-photo-input" class="btn-geo-inline" style="cursor: pointer; padding: 5px 10px;">
+                  <span>📷</span> <span id="new-work-photo-label">Adjuntar foto (opcional)</span>
+                </label>
+                <input type="file" id="new-work-photo-input" accept="image/*" style="display: none;">
+                <button type="button" id="btn-add-completed-work" class="btn-secondary" style="font-size: 0.78rem; padding: 6px 14px; border-color: var(--brand-primary); color: var(--brand-primary);">
+                  ➕ Agregar trabajo a mi lista
+                </button>
+              </div>
+            </div>
+            <div id="profile-completed-works-list" class="profile-works-admin-list">
+              <!-- Rendered dynamically -->
+            </div>
           </div>
         </div>
 
@@ -684,6 +743,17 @@
       <div id="pro-profile-modal-body" class="modal-body">
         <!-- Rendered dynamically by App.openProProfileModal -->
       </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       MODAL 7: VISOR DE FOTO AMPLIADA (LIGHTBOX)
+       ======================================================== -->
+  <div id="photo-lightbox-modal" class="modal-overlay" onclick="if(event.target === this) App.closeModal(this)">
+    <div class="lightbox-container">
+      <button class="lightbox-close-btn" onclick="App.closeModal(document.getElementById('photo-lightbox-modal'))">✕</button>
+      <img id="lightbox-img" src="" alt="Foto de trabajo">
+      <div id="lightbox-caption" class="lightbox-caption"></div>
     </div>
   </div>
 
@@ -735,13 +805,13 @@
   <script src="./js/firebase-config.js"></script>
 
   <!-- Application Scripts -->
-  <script src="./js/geo.js?v=3.5"></script>
-  <script src="./js/data.js?v=3.5"></script>
-  <script src="./js/storage.js?v=3.5"></script>
-  <script src="./js/auth.js?v=3.5"></script>
-  <script src="./js/notifications.js?v=3.5"></script>
-  <script src="./js/chat.js?v=3.5"></script>
-  <script src="./js/pwa.js?v=3.5"></script>
-  <script src="./js/app.js?v=3.5"></script>
+  <script src="./js/geo.js?v=3.6"></script>
+  <script src="./js/data.js?v=3.6"></script>
+  <script src="./js/storage.js?v=3.6"></script>
+  <script src="./js/auth.js?v=3.6"></script>
+  <script src="./js/notifications.js?v=3.6"></script>
+  <script src="./js/chat.js?v=3.6"></script>
+  <script src="./js/pwa.js?v=3.6"></script>
+  <script src="./js/app.js?v=3.6"></script>
 </body>
 </html>

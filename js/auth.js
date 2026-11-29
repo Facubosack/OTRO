@@ -2,6 +2,9 @@
 const Auth = {
   currentUser: null,
   isAuthReady: false,
+  _draftPortfolioPhotos: [],
+  _draftCompletedWorks: [],
+  _pendingNewWorkPhoto: '',
 
   init() {
     this.bindEvents();
@@ -87,6 +90,24 @@ const Auth = {
         }
       });
     });
+
+    // Portfolio multiple photos upload
+    const photosInput = document.getElementById('profile-photos-input');
+    if (photosInput) {
+      photosInput.addEventListener('change', (e) => this.handlePortfolioPhotosSelect(e));
+    }
+
+    // Single photo attachment for a specific completed work
+    const workPhotoInput = document.getElementById('new-work-photo-input');
+    if (workPhotoInput) {
+      workPhotoInput.addEventListener('change', (e) => this.handleNewWorkPhotoSelect(e));
+    }
+
+    // Add completed work button
+    const addWorkBtn = document.getElementById('btn-add-completed-work');
+    if (addWorkBtn) {
+      addWorkBtn.addEventListener('click', () => this.handleAddDraftWork());
+    }
   },
 
   async syncUserProfile(firebaseUser) {
@@ -246,8 +267,12 @@ const Auth = {
   },
 
   openProfileModal() {
+    if (!this.currentUser) {
+      this.openAuthModal('Iniciá sesión con Google para configurar tu perfil y subir tus trabajos.');
+      return;
+    }
     const modal = document.getElementById('profile-modal');
-    if (!modal || !this.currentUser) return;
+    if (!modal) return;
 
     // Populate profile fields
     const nameInput = document.getElementById('profile-name-input');
@@ -258,6 +283,8 @@ const Auth = {
     const initialsEl = document.getElementById('profile-preview-initials');
     const rateInput = document.getElementById('profile-rate-input');
     const bioInput = document.getElementById('profile-bio-input');
+    const whatIDoInput = document.getElementById('profile-what-i-do-input');
+    const whatIDontDoInput = document.getElementById('profile-what-i-dont-do-input');
 
     if (nameInput) nameInput.value = this.currentUser.name || '';
     if (phoneInput) phoneInput.value = this.currentUser.phone || '';
@@ -280,7 +307,7 @@ const Auth = {
     }
 
     // Role radio buttons
-    const role = this.currentUser.role || 'client';
+    const role = this.currentUser.role || Storage.getRole() || 'client';
     const roleRadio = document.querySelector(`input[name="profile-role"][value="${role}"]`);
     if (roleRadio) roleRadio.checked = true;
 
@@ -292,6 +319,8 @@ const Auth = {
 
     if (rateInput) rateInput.value = this.currentUser.hourlyRate || '';
     if (bioInput) bioInput.value = this.currentUser.bio || '';
+    if (whatIDoInput) whatIDoInput.value = this.currentUser.whatIDo || '';
+    if (whatIDontDoInput) whatIDontDoInput.value = this.currentUser.whatIDontDo || '';
 
     // Checkboxes for trades
     const trades = this.currentUser.trades || [];
@@ -299,8 +328,184 @@ const Auth = {
       checkbox.checked = trades.includes(checkbox.value);
     });
 
+    // Draft copies of portfolio photos & completed works
+    this._draftPortfolioPhotos = Array.isArray(this.currentUser.portfolioPhotos)
+      ? [...this.currentUser.portfolioPhotos]
+      : [];
+    this._draftCompletedWorks = Array.isArray(this.currentUser.completedWorks)
+      ? [...this.currentUser.completedWorks]
+      : [];
+    this._pendingNewWorkPhoto = '';
+    const photoLabel = document.getElementById('new-work-photo-label');
+    if (photoLabel) photoLabel.textContent = 'Adjuntar foto (opcional)';
+
+    this.renderDraftPortfolioPhotos();
+    this.renderDraftCompletedWorks();
+
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
+  },
+
+  compressImageFile(file, maxWidth = 760, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  },
+
+  async handlePortfolioPhotosSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    if (this._draftPortfolioPhotos.length + files.length > 8) {
+      App.showToast('Podés subir hasta 8 fotos destacadas en tu galería.', 'ℹ️');
+    }
+
+    const toProcess = files.slice(0, Math.max(0, 8 - this._draftPortfolioPhotos.length));
+    for (const file of toProcess) {
+      try {
+        const dataUrl = await this.compressImageFile(file);
+        this._draftPortfolioPhotos.push({
+          url: dataUrl,
+          caption: file.name.replace(/\.[^/.]+$/, '')
+        });
+      } catch (err) {
+        console.warn("Error procesando imagen:", err);
+      }
+    }
+
+    e.target.value = '';
+    this.renderDraftPortfolioPhotos();
+  },
+
+  async handleNewWorkPhotoSelect(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      this._pendingNewWorkPhoto = await this.compressImageFile(file);
+      const label = document.getElementById('new-work-photo-label');
+      if (label) label.textContent = '✅ Foto lista para adjuntar';
+    } catch (err) {
+      console.warn("Error al adjuntar foto de trabajo:", err);
+    }
+    e.target.value = '';
+  },
+
+  renderDraftPortfolioPhotos() {
+    const container = document.getElementById('profile-photos-preview-grid');
+    if (!container) return;
+
+    if (this._draftPortfolioPhotos.length === 0) {
+      container.innerHTML = `<div style="font-size: 0.78rem; color: var(--text-muted); padding: 8px 0;">Aún no subiste fotos a tu galería.</div>`;
+      return;
+    }
+
+    container.innerHTML = this._draftPortfolioPhotos.map((p, idx) => {
+      const src = typeof p === 'string' ? p : p.url;
+      return `
+        <div class="profile-photo-thumb">
+          <img src="${src}" alt="Foto ${idx + 1}" onclick="App.openPhotoLightbox('${src}', 'Foto de mi galería')">
+          <button type="button" class="photo-thumb-remove" onclick="Auth.removeDraftPortfolioPhoto(${idx})" title="Eliminar foto">✕</button>
+        </div>
+      `;
+    }).join('');
+  },
+
+  removeDraftPortfolioPhoto(index) {
+    this._draftPortfolioPhotos.splice(index, 1);
+    this.renderDraftPortfolioPhotos();
+  },
+
+  handleAddDraftWork() {
+    const titleInput = document.getElementById('new-work-title-input');
+    const zoneInput = document.getElementById('new-work-zone-input');
+    const detailInput = document.getElementById('new-work-detail-input');
+
+    const title = titleInput ? titleInput.value.trim() : '';
+    const zone = zoneInput ? zoneInput.value.trim() : (this.currentUser?.zone || 'CABA');
+    const detail = detailInput ? detailInput.value.trim() : '';
+
+    if (!title) {
+      App.showToast('Escribí el título del trabajo que realizaste.', '⚠️');
+      if (titleInput) titleInput.focus();
+      return;
+    }
+
+    const workItem = {
+      title,
+      zone: zone || 'CABA',
+      date: 'Finalizado',
+      detail: detail || 'Trabajo realizado a domicilio.',
+      photo: this._pendingNewWorkPhoto || ''
+    };
+
+    this._draftCompletedWorks.unshift(workItem);
+
+    // If a photo was attached to this work, also add it to the gallery if space permits
+    if (this._pendingNewWorkPhoto && this._draftPortfolioPhotos.length < 8) {
+      this._draftPortfolioPhotos.unshift({
+        url: this._pendingNewWorkPhoto,
+        caption: `${title} (${zone || 'CABA'})`
+      });
+      this.renderDraftPortfolioPhotos();
+    }
+
+    // Clear inputs
+    if (titleInput) titleInput.value = '';
+    if (zoneInput) zoneInput.value = '';
+    if (detailInput) detailInput.value = '';
+    this._pendingNewWorkPhoto = '';
+    const photoLabel = document.getElementById('new-work-photo-label');
+    if (photoLabel) photoLabel.textContent = 'Adjuntar foto (opcional)';
+
+    this.renderDraftCompletedWorks();
+    App.showToast('Trabajo agregado a tu lista. Recordá tocar "Guardar Cambios".', '🛠️');
+  },
+
+  renderDraftCompletedWorks() {
+    const container = document.getElementById('profile-completed-works-list');
+    if (!container) return;
+
+    if (this._draftCompletedWorks.length === 0) {
+      container.innerHTML = `<div style="font-size: 0.78rem; color: var(--text-muted); padding: 6px 0;">Todavía no agregaste trabajos realizados a tu historial.</div>`;
+      return;
+    }
+
+    container.innerHTML = this._draftCompletedWorks.map((w, idx) => `
+      <div class="draft-work-row">
+        ${w.photo ? `<img src="${w.photo}" alt="" class="draft-work-thumb">` : ''}
+        <div class="draft-work-info">
+          <strong>✅ ${App.escapeHTML(w.title)}</strong>
+          <span>📍 ${App.escapeHTML(w.zone)} · ${App.escapeHTML(w.detail)}</span>
+        </div>
+        <button type="button" class="draft-work-remove-btn" onclick="Auth.removeDraftCompletedWork(${idx})" title="Quitar trabajo">🗑️</button>
+      </div>
+    `).join('');
+  },
+
+  removeDraftCompletedWork(index) {
+    this._draftCompletedWorks.splice(index, 1);
+    this.renderDraftCompletedWorks();
   },
 
   closeProfileModal() {
@@ -327,8 +532,16 @@ const Auth = {
 
     const hourlyRate = document.getElementById('profile-rate-input')?.value.trim() || '';
     const bio = document.getElementById('profile-bio-input')?.value.trim() || '';
+    const whatIDo = document.getElementById('profile-what-i-do-input')?.value.trim() || '';
+    const whatIDontDo = document.getElementById('profile-what-i-dont-do-input')?.value.trim() || '';
     const lat = document.getElementById('profile-lat-input')?.value || this.currentUser.lat || null;
     const lng = document.getElementById('profile-lng-input')?.value || this.currentUser.lng || null;
+
+    // If the user typed a work title in the mini-form and forgot to click "+ Agregar", include it automatically!
+    const pendingWorkTitle = document.getElementById('new-work-title-input')?.value.trim();
+    if (pendingWorkTitle) {
+      this.handleAddDraftWork();
+    }
 
     if (!name) {
       App.showToast('Por favor completá tu nombre.', '⚠️');
@@ -345,7 +558,11 @@ const Auth = {
       role,
       trades,
       hourlyRate,
-      bio
+      bio,
+      whatIDo,
+      whatIDontDo,
+      portfolioPhotos: this._draftPortfolioPhotos,
+      completedWorks: this._draftCompletedWorks
     };
 
     this.currentUser = updated;
@@ -356,7 +573,7 @@ const Auth = {
     if (typeof db !== 'undefined' && db && updated.uid) {
       try {
         await db.collection('users').doc(updated.uid).set(updated, { merge: true });
-        console.log("☁️ Perfil actualizado en Firestore.");
+        console.log("☁️ Perfil ampliado de prestador actualizado en Firestore.");
       } catch (err) {
         console.warn("No se pudo actualizar en Firestore:", err);
       }
@@ -364,7 +581,8 @@ const Auth = {
 
     this.updateUI();
     this.closeProfileModal();
-    App.showToast('¡Tu perfil fue actualizado con éxito!', '✅');
+    window.dispatchEvent(new CustomEvent('prosUpdated'));
+    App.showToast('¡Tu perfil y trabajos fueron guardados con éxito!', '✅');
   }
 };
 

@@ -1013,12 +1013,20 @@ const App = {
     const photos = Array.isArray(pro.portfolioPhotos) ? pro.portfolioPhotos : [];
 
     // Also collect any photos attached to individual completedWorks
-    const allPhotos = [...photos];
+    const rawPhotos = [...photos];
     works.forEach(w => {
-      if (w.photo && !allPhotos.some(p => (typeof p === 'string' ? p : p.url) === w.photo)) {
-        allPhotos.push({ url: w.photo, caption: w.title });
+      if (w.photo && !rawPhotos.some(p => (typeof p === 'string' ? p : p.url) === w.photo)) {
+        rawPhotos.push({ url: w.photo, caption: `${w.title} (${w.zone || 'CABA'})` });
       }
     });
+
+    const allPhotos = rawPhotos.map(p => ({
+      url: typeof p === 'string' ? p : p.url,
+      caption: (typeof p === 'object' && p.caption) ? p.caption : `Trabajo de ${pro.name}`
+    }));
+
+    // Save current provider's gallery so the lightbox can swipe across all of them
+    this._lightboxPhotos = allPhotos;
 
     const doAndDontHtml = (pro.whatIDo || pro.whatIDontDo)
       ? `
@@ -1046,37 +1054,36 @@ const App = {
             <span>📸</span> Fotos de trabajos realizados (${allPhotos.length})
           </h4>
           <div class="pro-modal-photos-grid">
-            ${allPhotos.map((p, idx) => {
-              const src = typeof p === 'string' ? p : p.url;
-              const cap = (typeof p === 'object' && p.caption) ? p.caption : `Trabajo de ${pro.name}`;
-              return `
-                <div class="pro-modal-photo-card" onclick="App.openPhotoLightbox('${src}', '${this.escapeHTML(cap)}')">
-                  <img src="${src}" alt="${this.escapeHTML(cap)}">
-                </div>
-              `;
-            }).join('')}
+            ${allPhotos.map((p, idx) => `
+              <div class="pro-modal-photo-card" onclick="App.openPhotoLightboxByIndex(${idx})">
+                <img src="${p.url}" alt="${this.escapeHTML(p.caption)}">
+              </div>
+            `).join('')}
           </div>
         </div>
       `
       : '';
 
     const worksHtml = works.length > 0
-      ? works.map(w => `
-          <div class="pro-work-item">
-            <div style="display: flex; gap: 12px; align-items: flex-start;">
-              ${w.photo ? `
-                <img src="${w.photo}" alt="${this.escapeHTML(w.title)}" class="pro-work-item-photo" onclick="App.openPhotoLightbox('${w.photo}', '${this.escapeHTML(w.title)}')">
-              ` : ''}
-              <div style="flex: 1;">
-                <div class="pro-work-item-top">
-                  <strong>✅ ${this.escapeHTML(w.title)}</strong>
-                  <span class="pro-work-meta">📍 ${this.escapeHTML(w.zone)} · ${this.escapeHTML(w.date || 'Finalizado')}</span>
+      ? works.map(w => {
+          const photoIdx = w.photo ? allPhotos.findIndex(p => p.url === w.photo) : -1;
+          return `
+            <div class="pro-work-item">
+              <div style="display: flex; gap: 12px; align-items: flex-start;">
+                ${w.photo ? `
+                  <img src="${w.photo}" alt="${this.escapeHTML(w.title)}" class="pro-work-item-photo" onclick="${photoIdx >= 0 ? `App.openPhotoLightboxByIndex(${photoIdx})` : `App.openPhotoLightbox('${w.photo}', '${this.escapeHTML(w.title)}')`}">
+                ` : ''}
+                <div style="flex: 1;">
+                  <div class="pro-work-item-top">
+                    <strong>✅ ${this.escapeHTML(w.title)}</strong>
+                    <span class="pro-work-meta">📍 ${this.escapeHTML(w.zone)} · ${this.escapeHTML(w.date || 'Finalizado')}</span>
+                  </div>
+                  <p>${this.escapeHTML(w.detail)}</p>
                 </div>
-                <p>${this.escapeHTML(w.detail)}</p>
               </div>
             </div>
-          </div>
-        `).join('')
+          `;
+        }).join('')
       : `<p style="font-size: 0.85rem; color: var(--text-muted); padding: 10px 0;">Este especialista aún no cargó el detalle de sus trabajos anteriores.</p>`;
 
     const reviewsHtml = reviews.length > 0
@@ -1202,14 +1209,136 @@ const App = {
     document.body.style.overflow = 'hidden';
   },
 
-  openPhotoLightbox(url, caption = '') {
+  _lightboxPhotos: [],
+  _lightboxIndex: 0,
+  _lightboxSwipeBound: false,
+
+  openPhotoLightboxByIndex(index) {
+    if (!this._lightboxPhotos || this._lightboxPhotos.length === 0) return;
+    this._lightboxIndex = Math.max(0, Math.min(index, this._lightboxPhotos.length - 1));
+    this.renderLightboxSlide();
     const modal = document.getElementById('photo-lightbox-modal');
+    if (modal) {
+      modal.classList.add('active');
+      this.bindLightboxSwipe();
+    }
+  },
+
+  openPhotoLightbox(url, caption = '') {
+    // Check if url is inside Auth._draftPortfolioPhotos when editing own profile
+    if (typeof Auth !== 'undefined' && Array.isArray(Auth._draftPortfolioPhotos) && Auth._draftPortfolioPhotos.length > 0) {
+      const draftList = Auth._draftPortfolioPhotos.map((p, i) => ({
+        url: typeof p === 'string' ? p : p.url,
+        caption: (typeof p === 'object' && p.caption) ? p.caption : `Foto ${i + 1}`
+      }));
+      const foundIdx = draftList.findIndex(p => p.url === url);
+      if (foundIdx >= 0) {
+        this._lightboxPhotos = draftList;
+        this.openPhotoLightboxByIndex(foundIdx);
+        return;
+      }
+    }
+
+    // Check if url is in current _lightboxPhotos
+    if (this._lightboxPhotos && this._lightboxPhotos.length > 0) {
+      const idx = this._lightboxPhotos.findIndex(p => p.url === url);
+      if (idx >= 0) {
+        this.openPhotoLightboxByIndex(idx);
+        return;
+      }
+    }
+
+    this._lightboxPhotos = [{ url, caption }];
+    this.openPhotoLightboxByIndex(0);
+  },
+
+  renderLightboxSlide() {
     const img = document.getElementById('lightbox-img');
     const cap = document.getElementById('lightbox-caption');
-    if (!modal || !img) return;
-    img.src = url;
-    if (cap) cap.textContent = caption || '';
-    modal.classList.add('active');
+    const counter = document.getElementById('lightbox-counter');
+    const prevBtn = document.getElementById('lightbox-prev-btn');
+    const nextBtn = document.getElementById('lightbox-next-btn');
+    const dotsEl = document.getElementById('lightbox-dots');
+
+    const total = (this._lightboxPhotos || []).length;
+    const item = this._lightboxPhotos[this._lightboxIndex] || { url: '', caption: '' };
+
+    if (img) img.src = item.url;
+    if (cap) cap.textContent = item.caption || '';
+    if (counter) {
+      counter.textContent = `${this._lightboxIndex + 1} / ${total}`;
+      counter.style.display = total > 1 ? 'inline-block' : 'none';
+    }
+
+    if (prevBtn) prevBtn.style.display = total > 1 ? 'flex' : 'none';
+    if (nextBtn) nextBtn.style.display = total > 1 ? 'flex' : 'none';
+
+    if (dotsEl) {
+      if (total > 1) {
+        dotsEl.innerHTML = this._lightboxPhotos.map((_, idx) => `
+          <span class="lightbox-dot ${idx === this._lightboxIndex ? 'active' : ''}" onclick="App.openPhotoLightboxByIndex(${idx})"></span>
+        `).join('');
+        dotsEl.style.display = 'flex';
+      } else {
+        dotsEl.innerHTML = '';
+        dotsEl.style.display = 'none';
+      }
+    }
+  },
+
+  prevLightboxPhoto(e) {
+    if (e) e.stopPropagation();
+    const total = (this._lightboxPhotos || []).length;
+    if (total <= 1) return;
+    this._lightboxIndex = (this._lightboxIndex - 1 + total) % total;
+    this.renderLightboxSlide();
+  },
+
+  nextLightboxPhoto(e) {
+    if (e) e.stopPropagation();
+    const total = (this._lightboxPhotos || []).length;
+    if (total <= 1) return;
+    this._lightboxIndex = (this._lightboxIndex + 1) % total;
+    this.renderLightboxSlide();
+  },
+
+  bindLightboxSwipe() {
+    if (this._lightboxSwipeBound) return;
+    const modal = document.getElementById('photo-lightbox-modal');
+    if (!modal) return;
+
+    this._lightboxSwipeBound = true;
+    let startX = 0;
+    let startY = 0;
+
+    modal.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length === 1) {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    modal.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || e.changedTouches.length !== 1) return;
+      const diffX = e.changedTouches[0].clientX - startX;
+      const diffY = e.changedTouches[0].clientY - startY;
+
+      // Horizontal swipe threshold (at least 40px and more horizontal than vertical)
+      if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY)) {
+        if (diffX < 0) {
+          this.nextLightboxPhoto();
+        } else {
+          this.prevLightboxPhoto();
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (!modal.classList.contains('active')) return;
+      if (e.key === 'ArrowRight') this.nextLightboxPhoto();
+      if (e.key === 'ArrowLeft') this.prevLightboxPhoto();
+      if (e.key === 'Escape') this.closeModal(modal);
+    });
   },
 
   async handleAddProReview(e, proId) {

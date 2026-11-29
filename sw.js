@@ -1,17 +1,17 @@
-const CACHE_NAME = 'otro-pwa-v25';
+const CACHE_NAME = 'otro-pwa-v26';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './css/style.css?v=3.8',
+  './css/style.css?v=3.9',
   './js/firebase-config.js',
-  './js/geo.js?v=3.8',
-  './js/data.js?v=3.8',
-  './js/storage.js?v=3.8',
-  './js/auth.js?v=3.8',
-  './js/notifications.js?v=3.8',
-  './js/chat.js?v=3.8',
-  './js/pwa.js?v=3.8',
-  './js/app.js?v=3.8',
+  './js/geo.js?v=3.9',
+  './js/data.js?v=3.9',
+  './js/storage.js?v=3.9',
+  './js/auth.js?v=3.9',
+  './js/notifications.js?v=3.9',
+  './js/chat.js?v=3.9',
+  './js/pwa.js?v=3.9',
+  './js/app.js?v=3.9',
   './manifest.json',
   './assets/logo.svg',
   './assets/logo.jpg'

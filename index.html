@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="./css/style.css?v=3.8">
+  <link rel="stylesheet" href="./css/style.css?v=3.9">
 </head>
 <body>
 
@@ -740,13 +740,23 @@
   </div>
 
   <!-- ========================================================
-       MODAL 7: VISOR DE FOTO AMPLIADA (LIGHTBOX)
+       MODAL 7: VISOR DE FOTO AMPLIADA (LIGHTBOX CON DESLIZAMIENTO)
        ======================================================== -->
   <div id="photo-lightbox-modal" class="modal-overlay" onclick="if(event.target === this) App.closeModal(this)">
-    <div class="lightbox-container">
-      <button class="lightbox-close-btn" onclick="App.closeModal(document.getElementById('photo-lightbox-modal'))">✕</button>
-      <img id="lightbox-img" src="" alt="Foto de trabajo">
+    <div id="lightbox-touch-area" class="lightbox-container">
+      <div class="lightbox-top-bar">
+        <span id="lightbox-counter" class="lightbox-counter">1 / 1</span>
+        <button class="lightbox-close-btn" onclick="App.closeModal(document.getElementById('photo-lightbox-modal'))" title="Cerrar">✕</button>
+      </div>
+
+      <div class="lightbox-stage">
+        <button id="lightbox-prev-btn" class="lightbox-nav-btn prev" onclick="App.prevLightboxPhoto(event)" title="Foto anterior">❮</button>
+        <img id="lightbox-img" src="" alt="Foto de trabajo">
+        <button id="lightbox-next-btn" class="lightbox-nav-btn next" onclick="App.nextLightboxPhoto(event)" title="Siguiente foto">❯</button>
+      </div>
+
       <div id="lightbox-caption" class="lightbox-caption"></div>
+      <div id="lightbox-dots" class="lightbox-dots"></div>
     </div>
   </div>
 
@@ -798,13 +808,13 @@
   <script src="./js/firebase-config.js"></script>
 
   <!-- Application Scripts -->
-  <script src="./js/geo.js?v=3.8"></script>
-  <script src="./js/data.js?v=3.8"></script>
-  <script src="./js/storage.js?v=3.8"></script>
-  <script src="./js/auth.js?v=3.8"></script>
-  <script src="./js/notifications.js?v=3.8"></script>
-  <script src="./js/chat.js?v=3.8"></script>
-  <script src="./js/pwa.js?v=3.8"></script>
-  <script src="./js/app.js?v=3.8"></script>
+  <script src="./js/geo.js?v=3.9"></script>
+  <script src="./js/data.js?v=3.9"></script>
+  <script src="./js/storage.js?v=3.9"></script>
+  <script src="./js/auth.js?v=3.9"></script>
+  <script src="./js/notifications.js?v=3.9"></script>
+  <script src="./js/chat.js?v=3.9"></script>
+  <script src="./js/pwa.js?v=3.9"></script>
+  <script src="./js/app.js?v=3.9"></script>
 </body>
 </html>

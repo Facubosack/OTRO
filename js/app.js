@@ -41,8 +41,13 @@ const App = {
   },
 
   isUserLoggedIn() {
-    if (typeof Auth !== 'undefined' && Auth.currentUser && Auth.currentUser.uid) {
-      return true;
+    if (typeof Auth !== 'undefined') {
+      if (Auth.isAuthReady) {
+        return !!(Auth.currentUser && Auth.currentUser.uid);
+      }
+      if (Auth.currentUser && Auth.currentUser.uid) {
+        return true;
+      }
     }
     try {
       const savedUser = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER) || 'null');
@@ -228,7 +233,10 @@ const App = {
       if (loggedInUser) {
         // User is logged in: never show the welcome screen again
         localStorage.setItem('otro_welcome_seen', 'true');
+        this.updateRoleUI(loggedInUser.role || Storage.getRole());
         this.enterApp(this.activeTab || 'feed', null, false);
+      } else {
+        this.updateRoleUI(Storage.getRole());
       }
       this.updateHeaderInfoButton();
       this.renderCurrentTab();
@@ -1462,10 +1470,9 @@ const App = {
     }
 
     // MODO CLIENTE: Mostrar sus pedidos publicados
-    const myTasks = tasks.filter(t => 
+    const myTasks = tasks.filter(t =>
       t.authorId === currentUser.uid ||
-      t.clientName === currentUser.name ||
-      (!t.authorId && (t.clientName === 'Facundo M.' || currentUser.name.includes('Facundo')))
+      t.clientName === currentUser.name
     );
 
     if (myTasks.length === 0) {

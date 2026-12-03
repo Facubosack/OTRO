@@ -18,13 +18,17 @@ const Auth = {
         } else {
           console.log("👤 No hay sesión activa en Firebase.");
           this.currentUser = null;
+          // Clear any stale cached user from a previous session
+          localStorage.removeItem(STORAGE_KEYS.USER);
+          localStorage.removeItem(STORAGE_KEYS.CHATS);
           this.updateUI();
           window.dispatchEvent(new CustomEvent('userAuthChanged', { detail: { user: null } }));
         }
       });
     } else {
-      console.warn("Firebase Auth no disponible. Usando perfil local por defecto.");
-      this.currentUser = Storage.getUser();
+      console.warn("Firebase Auth no disponible.");
+      this.isAuthReady = true;
+      this.currentUser = null;
       this.updateUI();
     }
   },
@@ -111,6 +115,16 @@ const Auth = {
   },
 
   async syncUserProfile(firebaseUser) {
+    // If localStorage had a different account cached, wipe stale user data immediately
+    try {
+      const prevCached = JSON.parse(localStorage.getItem(STORAGE_KEYS.USER) || 'null');
+      if (prevCached && prevCached.uid && prevCached.uid !== firebaseUser.uid) {
+        localStorage.removeItem(STORAGE_KEYS.USER);
+        localStorage.removeItem(STORAGE_KEYS.CHATS);
+        localStorage.removeItem('otro_user_location');
+      }
+    } catch (e) {}
+
     let profileData = {
       uid: firebaseUser.uid,
       name: firebaseUser.displayName || 'Vecino',
@@ -123,6 +137,10 @@ const Auth = {
       bio: '',
       hourlyRate: ''
     };
+
+    // Immediately show THIS user's real identity in header while Firestore loads
+    this.currentUser = profileData;
+    this.updateUI();
 
     if (typeof db !== 'undefined' && db) {
       try {
@@ -159,7 +177,7 @@ const Auth = {
     const avatarText = document.getElementById('user-avatar-text');
     const avatarImg = document.getElementById('user-avatar-img');
 
-    if (this.currentUser) {
+    if (this.currentUser && this.currentUser.uid) {
       // User is logged in
       if (headerLoginBtn) headerLoginBtn.style.display = 'none';
       if (userAvatarBtn) {
@@ -182,12 +200,20 @@ const Auth = {
           .toUpperCase();
         avatarText.textContent = initials;
         avatarText.style.display = 'block';
-        if (avatarImg) avatarImg.style.display = 'none';
+        if (avatarImg) {
+          avatarImg.src = '';
+          avatarImg.style.display = 'none';
+        }
       }
     } else {
       // User is logged out
       if (headerLoginBtn) headerLoginBtn.style.display = 'inline-flex';
       if (userAvatarBtn) userAvatarBtn.style.display = 'none';
+      if (avatarImg) {
+        avatarImg.src = '';
+        avatarImg.style.display = 'none';
+      }
+      if (avatarText) avatarText.textContent = '';
     }
   },
 
@@ -237,7 +263,11 @@ const Auth = {
       }
       this.currentUser = null;
       localStorage.removeItem(STORAGE_KEYS.USER);
+      localStorage.removeItem(STORAGE_KEYS.ROLE);
+      localStorage.removeItem(STORAGE_KEYS.CHATS);
       localStorage.removeItem('otro_welcome_seen');
+      localStorage.removeItem('otro_user_location');
+      Storage.setRole('client');
       this.closeProfileModal();
       this.updateUI();
       App.showToast('Sesión cerrada correctamente.', '🔒');

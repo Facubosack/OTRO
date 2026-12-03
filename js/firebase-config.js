@@ -21,6 +21,7 @@ try {
     db = firebase.firestore();
     auth = firebase.auth();
     googleProvider = new firebase.auth.GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
 
     // Enable offline persistence in IndexedDB for PWA support
     db.enablePersistence({ synchronizeTabs: true }).catch((err) => {

@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Main Stylesheet -->
-  <link rel="stylesheet" href="./css/style.css?v=3.9">
+  <link rel="stylesheet" href="./css/style.css?v=4.1">
 </head>
 <body>
 
@@ -343,6 +343,23 @@
             placeholder="Contá qué herramientas se precisan, si tenés los materiales o repuestos, medidas aproximadas..." 
             required
           ></textarea>
+        </div>
+
+        <!-- Fotos opcionales del pedido -->
+        <div class="form-group task-photos-upload-box">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <div>
+              <label class="form-label" style="margin-bottom: 0;">📸 Fotos de lo que hay que hacer (opcional)</label>
+              <span style="display: block; font-size: 0.74rem; color: var(--text-muted);">Ej: foto del calefón, la pérdida, la pared o el mueble (hasta 5 fotos)</span>
+            </div>
+            <label for="task-photos-input" class="btn-secondary" style="cursor: pointer; font-size: 0.78rem; padding: 6px 12px;">
+              <span>📷</span> Agregar fotos
+            </label>
+            <input type="file" id="task-photos-input" accept="image/*" multiple style="display: none;">
+          </div>
+          <div id="task-photos-preview-grid" class="profile-photos-grid" style="display: none;">
+            <!-- Rendered dynamically -->
+          </div>
         </div>
 
         <div class="form-row-2">
@@ -808,13 +825,13 @@
   <script src="./js/firebase-config.js"></script>
 
   <!-- Application Scripts -->
-  <script src="./js/geo.js?v=4.0"></script>
-  <script src="./js/data.js?v=4.0"></script>
-  <script src="./js/storage.js?v=4.0"></script>
-  <script src="./js/auth.js?v=4.0"></script>
-  <script src="./js/notifications.js?v=4.0"></script>
-  <script src="./js/chat.js?v=4.0"></script>
-  <script src="./js/pwa.js?v=4.0"></script>
-  <script src="./js/app.js?v=4.0"></script>
+  <script src="./js/geo.js?v=4.1"></script>
+  <script src="./js/data.js?v=4.1"></script>
+  <script src="./js/storage.js?v=4.1"></script>
+  <script src="./js/auth.js?v=4.1"></script>
+  <script src="./js/notifications.js?v=4.1"></script>
+  <script src="./js/chat.js?v=4.1"></script>
+  <script src="./js/pwa.js?v=4.1"></script>
+  <script src="./js/app.js?v=4.1"></script>
 </body>
 </html>

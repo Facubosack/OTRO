@@ -3732,3 +3732,55 @@ a {
   border-radius: 999px;
   background: var(--brand-primary);
 }
+
+
+/* ========================================================
+   FOTOS EN PEDIDOS DEL CLIENTE (FORMULARIO, TARJETAS Y DETALLE)
+   ======================================================== */
+.task-photos-upload-box {
+  background: var(--bg-page);
+  border: 1.5px dashed var(--border-medium);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.task-card-photos-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.task-card-photos-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.task-card-photo-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.task-card-photo-thumb:hover {
+  transform: scale(1.04);
+  border-color: var(--brand-primary);
+}
+
+.task-detail-photos-section {
+  margin-bottom: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-medium);
+}
+
+.task-detail-photos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}

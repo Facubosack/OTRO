@@ -8,6 +8,7 @@ const App = {
   sortByProximity: false,
   currentViewingTaskId: null,
   currentBiddingTaskId: null,
+  _draftTaskPhotos: [],
 
   init() {
     this.ensureHelpButton();
@@ -156,6 +157,12 @@ const App = {
     const newTaskForm = document.getElementById('new-task-form');
     if (newTaskForm) {
       newTaskForm.addEventListener('submit', (e) => this.handleNewTaskSubmit(e));
+    }
+
+    // Form: New Task Photos Upload
+    const taskPhotosInput = document.getElementById('task-photos-input');
+    if (taskPhotosInput) {
+      taskPhotosInput.addEventListener('change', (e) => this.handleTaskPhotosSelect(e));
     }
 
     // Form: Submit Bid Form
@@ -699,6 +706,7 @@ const App = {
 
             <h3 class="task-card-title">${this.escapeHTML(task.title)}</h3>
             <p class="task-card-desc">${this.escapeHTML(task.description)}</p>
+            ${this.renderTaskPhotosStrip(task)}
 
             <div class="task-meta-list">
               <div class="task-meta-row">
@@ -813,6 +821,7 @@ const App = {
 
           <h3 class="task-card-title">${this.escapeHTML(task.title)}</h3>
           <p class="task-card-desc">${this.escapeHTML(task.description)}</p>
+          ${this.renderTaskPhotosStrip(task)}
 
           <div class="task-meta-list">
             <div class="task-meta-row">
@@ -1425,6 +1434,7 @@ const App = {
 
             <h3 class="task-card-title">${this.escapeHTML(task.title)}</h3>
             <p class="task-card-desc">${this.escapeHTML(task.description)}</p>
+            ${this.renderTaskPhotosStrip(task)}
 
             <div class="task-meta-list">
               <div class="task-meta-row">
@@ -1490,6 +1500,7 @@ const App = {
 
           <h3 class="task-card-title">${this.escapeHTML(task.title)}</h3>
           <p class="task-card-desc">${this.escapeHTML(task.description)}</p>
+          ${this.renderTaskPhotosStrip(task)}
 
           <div class="task-meta-list">
             <div class="task-meta-row">
@@ -1639,6 +1650,26 @@ const App = {
     }
 
     const hasMyBidAlready = !!(currentUser && bids.some(b => String(b.proId) === String(currentUser.uid)));
+    const taskPhotos = Array.isArray(task.photos) ? task.photos : [];
+    const taskPhotosHtml = taskPhotos.length > 0
+      ? `
+        <div class="task-detail-photos-section">
+          <div style="font-size: 0.82rem; font-weight: 700; color: var(--brand-dark); margin-bottom: 8px;">
+            📸 Fotos adjuntas (${taskPhotos.length})
+          </div>
+          <div class="task-detail-photos-grid">
+            ${taskPhotos.map((p, idx) => {
+              const src = typeof p === 'string' ? p : p.url;
+              return `
+                <div class="pro-modal-photo-card" onclick="App.openTaskPhotosLightbox('${task.id}', ${idx})">
+                  <img src="${src}" alt="Foto ${idx + 1} del pedido">
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `
+      : '';
 
     bodyEl.innerHTML = `
       <div style="background: var(--bg-subtle); padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-light);">
@@ -1649,6 +1680,7 @@ const App = {
         <p style="font-size: 0.9rem; line-height: 1.5; color: var(--text-main); margin-bottom: 12px;">
           ${this.escapeHTML(task.description)}
         </p>
+        ${taskPhotosHtml}
         <div style="font-size: 0.82rem; color: var(--text-muted); display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
           <div>📍 Zona: <strong>${this.escapeHTML(task.location)}</strong></div>
           <div>💰 Presupuesto estimado: <strong style="color: var(--color-success);">${this.escapeHTML(task.budget)}</strong></div>
@@ -1703,6 +1735,129 @@ const App = {
   },
 
   /* -------------------------------------------------------------
+     TASK PHOTOS HELPERS (UPLOAD, PREVIEW, CARD STRIP & LIGHTBOX)
+     ------------------------------------------------------------- */
+  compressTaskImage(file, maxWidth = 720, quality = 0.72) {
+    if (typeof Auth !== 'undefined' && typeof Auth.compressImageFile === 'function') {
+      return Auth.compressImageFile(file, maxWidth, quality);
+    }
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = reject;
+        img.src = ev.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  },
+
+  async handleTaskPhotosSelect(e) {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    const maxPhotos = 5;
+    if (this._draftTaskPhotos.length + files.length > maxPhotos) {
+      this.showToast(`Podés adjuntar hasta ${maxPhotos} fotos por pedido.`, 'ℹ️');
+    }
+
+    const toProcess = files.slice(0, Math.max(0, maxPhotos - this._draftTaskPhotos.length));
+    for (const file of toProcess) {
+      try {
+        const dataUrl = await this.compressTaskImage(file);
+        this._draftTaskPhotos.push(dataUrl);
+      } catch (err) {
+        console.warn("Error procesando foto del pedido:", err);
+      }
+    }
+
+    e.target.value = '';
+    this.renderDraftTaskPhotos();
+  },
+
+  renderDraftTaskPhotos() {
+    const container = document.getElementById('task-photos-preview-grid');
+    if (!container) return;
+
+    if (!this._draftTaskPhotos || this._draftTaskPhotos.length === 0) {
+      container.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+
+    container.style.display = 'grid';
+    container.innerHTML = this._draftTaskPhotos.map((src, idx) => `
+      <div class="profile-photo-thumb">
+        <img src="${src}" alt="Foto ${idx + 1}" onclick="App.openDraftTaskPhotoLightbox(${idx})">
+        <button type="button" class="photo-thumb-remove" onclick="App.removeDraftTaskPhoto(${idx})" title="Quitar foto">✕</button>
+      </div>
+    `).join('');
+  },
+
+  removeDraftTaskPhoto(index) {
+    this._draftTaskPhotos.splice(index, 1);
+    this.renderDraftTaskPhotos();
+  },
+
+  openDraftTaskPhotoLightbox(index) {
+    if (!this._draftTaskPhotos || this._draftTaskPhotos.length === 0) return;
+    this._lightboxPhotos = this._draftTaskPhotos.map((url, idx) => ({
+      url,
+      caption: `Foto ${idx + 1} de tu pedido`
+    }));
+    this.openPhotoLightboxByIndex(index);
+  },
+
+  renderTaskPhotosStrip(task) {
+    const photos = Array.isArray(task.photos) ? task.photos : [];
+    if (photos.length === 0) return '';
+
+    return `
+      <div class="task-card-photos-strip">
+        ${photos.slice(0, 4).map((p, idx) => {
+          const src = typeof p === 'string' ? p : p.url;
+          return `
+            <img
+              src="${src}"
+              alt="Foto ${idx + 1}"
+              class="task-card-photo-thumb"
+              onclick="event.stopPropagation(); App.openTaskPhotosLightbox('${task.id}', ${idx})"
+            >
+          `;
+        }).join('')}
+        ${photos.length > 4 ? `
+          <span class="pro-card-more-photos" onclick="event.stopPropagation(); App.openTaskPhotosLightbox('${task.id}', 4)">+${photos.length - 4}</span>
+        ` : ''}
+      </div>
+    `;
+  },
+
+  openTaskPhotosLightbox(taskId, startIndex = 0) {
+    const task = Storage.getTaskById(taskId);
+    if (!task || !Array.isArray(task.photos) || task.photos.length === 0) return;
+
+    this._lightboxPhotos = task.photos.map((p, idx) => ({
+      url: typeof p === 'string' ? p : p.url,
+      caption: `${task.title} · Foto ${idx + 1}`
+    }));
+    this.openPhotoLightboxByIndex(startIndex);
+  },
+
+  /* -------------------------------------------------------------
      PUBLISH TASK MODAL
      ------------------------------------------------------------- */
   openPublishModal() {
@@ -1713,6 +1868,7 @@ const App = {
 
     const modal = document.getElementById('publish-task-modal');
     if (!modal) return;
+    this.renderDraftTaskPhotos();
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
     const firstInput = document.getElementById('task-title-input');
@@ -1746,10 +1902,13 @@ const App = {
     const lat = latVal ? parseFloat(latVal) : (typeof Geo !== 'undefined' && Geo.getUserCoords()?.lat ? Geo.getUserCoords().lat : null);
     const lng = lngVal ? parseFloat(lngVal) : (typeof Geo !== 'undefined' && Geo.getUserCoords()?.lng ? Geo.getUserCoords().lng : null);
 
+    const attachedPhotos = Array.isArray(this._draftTaskPhotos) ? [...this._draftTaskPhotos] : [];
+
     Storage.createTask({
       title,
       category,
       description,
+      photos: attachedPhotos,
       location: location || currentUser.zone || 'CABA',
       lat,
       lng,
@@ -1764,6 +1923,8 @@ const App = {
 
     // Reset and close
     e.target.reset();
+    this._draftTaskPhotos = [];
+    this.renderDraftTaskPhotos();
     this.closeModal(document.getElementById('publish-task-modal'));
 
     // Clear filters so the new task is 100% visible at the top of the feed
